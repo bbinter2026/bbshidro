@@ -1,6 +1,12 @@
 <!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Conta de água – BBS HIDRO APP</title>
-<style>:root{color-scheme:light dark}body{font:15px/1.45 system-ui,sans-serif;max-width:620px;margin:0 auto;padding:16px}h1{font-size:1.2rem;margin:0}small{opacity:.7}.tot{border:2px solid #0891b2;border-radius:14px;padding:12px;margin:14px 0;text-align:center}.tot b{display:block;font-size:1.8rem}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px 4px;border-bottom:1px solid #8884;text-align:right}td:first-child,th:first-child{text-align:left}h2{font-size:1rem;margin:18px 0 6px}</style></head>
-<body><main id="m">A abrir…</main>
+<style>body{font:15px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#eef3f5;color:#14232b}
+.sh{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;border:1px solid #d5e0e4}small{color:#566a73}h1{font-size:1.2rem;margin:0;color:#0e6b82}h2{font-size:1rem;margin:18px 0 8px}
+.hd{display:flex;gap:12px;align-items:center;border-bottom:3px solid #0e6b82;padding-bottom:12px;margin-bottom:12px}.hd img{max-width:96px;max-height:72px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.mu{color:#b91c1c;font-weight:600}.big{font-size:1.7rem;font-weight:700;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:10px 0}th{background:#0e6b82;color:#fff}td,th{padding:6px;border-bottom:1px solid #d5e0e4;text-align:right}td:first-child,th:first-child{text-align:left}
+button{font:inherit;font-weight:600;width:100%;padding:11px;margin-top:10px;border:0;border-radius:10px;background:#0e6b82;color:#fff;cursor:pointer}
+#p{display:none}@media print{@page{size:A4;margin:12mm}body{background:#fff;padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}#m{display:none}#p{display:block}#p .sh{border:0;padding:0}}</style></head>
+<body><main id="m">A abrir…</main><div id="p"></div>
 <script>
 (async()=>{const m=document.getElementById('m');
 try{const h=location.hash.slice(1);if(!h.startsWith('t='))throw 0;
@@ -11,9 +17,25 @@ const t=(p,e)=>d.l=='en'?e:p;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const v=n=>(+n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2}),D=s=>E(String(s||'').split('-').reverse().join('/'));
 const tab=(hd,rows)=>rows.length?'<table><tr>'+hd.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>':'<small>'+t('Sem registos.','No records.')+'</small>';
-m.innerHTML='<h1>'+E(d.e)+'</h1><small>'+E(d.et)+'</small><p><b>'+E(d.n)+'</b>'+(d.k?'<br>'+t('Contador ','Meter ')+E(d.k):'')+'</p><div class="tot">'+t('Dívida actual','Amount due')+'<b>'+v(d.t)+' '+E(d.u)+'</b><small>'+t('Situação em ','As of ')+D(d.h)+'</small></div><h2>'+t('Facturas','Invoices')+'</h2>'
-+tab([t('Factura','Invoice'),t('Vence','Due'),'Total',t('Falta','Unpaid')],d.f.slice().reverse().map(f=>[E(f[0])+'<br><small>'+D(f[1])+'</small>',D(f[2]),v(f[3]),v(f[4])]))
-+'<h2>'+t('Pagamentos','Payments')+'</h2>'+tab([t('Data','Date'),t('Valor','Amount')],d.p.slice().reverse().map(p=>[D(p[0]),v(p[1])]));
+const M=n=>v(n)+' '+E(d.u);
+/* aceita o formato actual (objecto) e o antigo (lista) */
+const F=d.f.map(f=>Array.isArray(f)?{no:f[0],d:f[1],v:f[2],tot:f[3],fa:f[4]}:f);
+const L=(a,b,c)=>'<div class="ln'+(c?' '+c:'')+'"><span>'+a+'</span><span>'+b+'</span></div>';
+const lg=/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+\/=]+$/.test(d.lg||'')?'<img src="'+d.lg+'" alt="">':'';
+const emp='<div class="hd">'+lg+'<div><h1>'+E(d.e)+'</h1><small>'+[d.nuit&&'NUIT: '+E(d.nuit),E(d.end),d.et&&t('Contacto: ','Phone: ')+E(d.et),E(d.em)].filter(Boolean).join('<br>')+'</small></div></div>';
+const cli='<b>'+E(d.n)+'</b><br><small>'+[d.k&&t('Contador: ','Meter: ')+E(d.k),d.ct&&t('Contacto: ','Phone: ')+E(d.ct),d.z&&t('Zona: ','Area: ')+E(d.z),d.cat&&t('Categoria: ','Category: ')+E(d.cat)].filter(Boolean).join(' · ')+'</small>';
+const est=f=>+f.fa<=0?t('Paga','Paid'):f.v<new Date().toISOString().slice(0,10)?t('Em atraso','Overdue'):t('Por pagar','Unpaid');
+const doc=f=>{const mu=+f.mu||0,iva=+f.iva||0,det=f.c!=null,agua=det?f.c*f.m3:0;
+const rows=det?[[t('Taxa fixa','Fixed fee'),1,v(f.fx),v(f.fx)],[t('Consumo de água','Water usage'),E(f.c)+' m³',v(f.m3),v(agua)]]:[[t('Consumo e taxas','Usage and fees'),1,v(f.tot-mu),v(f.tot-mu)]];
+return '<div class="ln"><b>'+t('FACTURA ','INVOICE ')+E(f.no)+'</b><b>'+est(f)+'</b></div><small>'+t('Emissão: ','Issued: ')+D(f.d)+' · '+t('Vencimento: ','Due: ')+D(f.v)+'</small>'
++(det?L(t('Leitura anterior → actual','Previous → current reading'),E(f.a)+' → '+E(f.b)+' m³'):'')
++tab([t('Descrição','Description'),t('Qtd.','Qty'),t('Preço','Price'),t('Valor','Amount')],rows)
++(iva?L(t('IVA','VAT'),M(iva)):'')+(mu?L(t('Multa por atraso','Late fee'),M(mu),'mu'):'')+L('<b>Total</b>','<b>'+M(f.tot)+'</b>')+L(t('Pago','Paid'),M(f.tot-f.fa))+L('<b>'+t('Falta pagar','Amount due')+'</b>','<b>'+M(f.fa)+'</b>')};
+const mt=F.reduce((a,f)=>a+(+f.fa>0?Math.min(+f.mu||0,+f.fa):0),0);
+m.innerHTML='<div class="sh">'+emp+cli+'<div class="big">'+M(d.t)+'</div><div class="ln"><small>'+t('Dívida actual em ','Amount due as of ')+D(d.h)+'</small></div>'+(mt?L(t('Multas incluídas na dívida','Late fees included'),M(mt),'mu'):'')+'</div><h2>'+t('Facturas','Invoices')+'</h2>'
++(F.map((f,i)=>'<div class="sh">'+doc(f)+'<button data-i="'+i+'">'+t('Baixar factura (PDF)','Download invoice (PDF)')+'</button></div>').reverse().join('')||'<div class="sh">'+t('Sem facturas.','No invoices.')+'</div>')
++'<h2>'+t('Pagamentos','Payments')+'</h2><div class="sh">'+tab([t('Data','Date'),t('Recibo','Receipt'),t('Forma','Method'),t('Valor','Amount')],d.p.slice().reverse().map(p=>[D(p[0]),E(p[2]||'—'),E(p[3]||'—'),v(p[1])]))+'</div>';
+m.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=F[b.dataset.i];document.getElementById('p').innerHTML='<div class="sh">'+emp+cli+'<hr>'+doc(f)+'</div>';document.title=String(f.no).replace(/\//g,'-');window.print()};
 }catch(e){m.textContent='Não foi possível abrir a conta. Verifique a internet ou peça um novo link ao seu fornecedor de água.'}
 addEventListener('hashchange',()=>location.reload())})();
 </script></body></html>

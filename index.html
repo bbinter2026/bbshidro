@@ -1547,7 +1547,7 @@ const r2=n=>Math.round(n*100)/100,m=n=>(+n||0).toLocaleString('pt-PT',{minimumFr
 const iso=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),dt=s=>s.split('-').reverse().join('/');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const C=id=>S.cli.find(c=>c.id==id),pago=f=>r2(S.pag.filter(p=>p.f==f.id).reduce((a,p)=>a+p.v,0));
-const multa=f=>f.multa??(iso()>f.venc&&pago(f)<f.tot?r2(f.tot*S.cfg.multa/100):0),falta=f=>r2(f.tot+multa(f)-pago(f));
+const multa=f=>f.multa||(iso()>f.venc&&pago(f)<f.tot?r2(f.tot*S.cfg.multa/100):0),falta=f=>r2(f.tot+multa(f)-pago(f));
 const divida=id=>r2(S.fat.filter(f=>f.c==id).reduce((a,f)=>a+falta(f),0));
 const TABS=[['home','🏠','Início'],['fat','🧾','Facturas'],['lei','＋','Leitura'],['cli','👥','Clientes'],['tar','🚰','Tarifas'],['cx','🧮','Caixa'],['cfg','⚙️','Definições']];
 function go(t){tab=t;q='';render();scrollTo(0,0)}
@@ -3429,13 +3429,17 @@ const API='https://cupfhreckkpqtsvminzc.supabase.co/rest/v1/rpc/',AK='eyJhbGciOi
 const t=(pt,en)=>lang=='en'?en:pt;
 const rpc=async(n,a)=>{const r=await fetch(API+n,{method:'POST',headers:{apikey:AK,Authorization:'Bearer '+AK,'Content-Type':'application/json'},body:JSON.stringify(a)});if(!r.ok)throw new Error(await r.text());return r.json()};
 const rnd=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_');
-function dados(c){const fs=S.fat.filter(f=>f.c==c.id).sort((a,b)=>a.data.localeCompare(b.data)),ids=new Set(fs.map(f=>f.id));
- return{l:lang,e:S.cfg.n||'BBS HIDRO APP',et:S.cfg.tel||'',u:S.cfg.cur,n:c.n,k:c.cont||'',t:divida(c.id),
-  f:fs.slice(-24).map(f=>[f.no,f.data,f.venc,r2(f.tot+multa(f)),falta(f)]),
-  p:S.pag.filter(p=>ids.has(p.f)).sort((a,b)=>a.data.localeCompare(b.data)).slice(-24).map(p=>[p.data,p.v])}}
+function dados(c){const fs=S.fat.filter(f=>f.c==c.id).sort((a,b)=>a.data.localeCompare(b.data)),ids=new Set(fs.map(f=>f.id)),g=S.cfg;
+ return{l:lang,e:g.n||'BBS HIDRO APP',nuit:g.nuit||'',end:[g.end,g.cid].filter((x,i,a)=>x&&!(i&&String(a[0]).includes(x))).join(', '),et:g.tel||'',em:g.email||'',u:g.cur,n:c.n,k:c.cont||'',ct:c.tel||'',z:c.zona||'',cat:c.cat||'',t:divida(c.id),mt:r2(fs.reduce((a,f)=>a+multa(f),0)),
+  f:fs.slice(-24).map(f=>({no:f.no,d:f.data,v:f.venc,a:f.ant,b:f.act,c:f.cons,m3:f.m3,fx:f.fixa,iva:f.iva||0,mu:multa(f),tot:r2(f.tot+multa(f)),fa:falta(f)})),
+  p:S.pag.filter(p=>ids.has(p.f)).sort((a,b)=>a.data.localeCompare(b.data)).slice(-24).map(p=>[p.data,p.v,p.no||'',p.met||''])}}
+/* logótipo reduzido, para caber nos dados do link */
+let lgDe,lg='';
+async function logoMini(){const src=S.cfg.logo||'';if(src===lgDe)return lg;lgDe=src;lg='';if(src)try{const i=new Image();i.src=src;await i.decode();
+ for(let w=220;w>=60;w-=40){const k=Math.min(1,w/i.width),cv=document.createElement('canvas');cv.width=i.width*k||1;cv.height=i.height*k||1;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(i,0,0,cv.width,cv.height);const u=cv.toDataURL('image/jpeg',.82);if(u.length<9000){lg=u;break}}}catch(e){console.warn(e)}return lg}
 const lido=()=>{try{return JSON.parse(localStorage.getItem(SENT))||{}}catch(e){return{}}};
 const marca=(k,v)=>{const x=lido();x[k]=v;try{localStorage.setItem(SENT,JSON.stringify(x))}catch(e){}};
-async function publica(c){const d=dados(c),j=JSON.stringify(d);if(!await rpc('hg_conta_publicar',{p_token:c.ln.t,p_chave:c.ln.k,p_dados:{...d,h:iso()}}))throw new Error('recusado');marca(c.ln.t,j)}
+async function publica(c){const d=dados(c),j=JSON.stringify(d);if(!await rpc('hg_conta_publicar',{p_token:c.ln.t,p_chave:c.ln.k,p_dados:{...d,lg:await logoMini(),h:iso()}}))throw new Error('recusado');marca(c.ln.t,j)}
 /* envia só o que mudou neste aparelho; sem internet tenta de novo mais tarde */
 let ocup=false;
 async function actualiza(){if(ocup||!navigator.onLine)return;ocup=true;
@@ -3452,8 +3456,42 @@ window.contaLink=async id=>{try{const c=C(id);if(!c.ln){c.ln={t:rnd(),k:rnd()};t
 window.contaLinkOff=async id=>{const c=C(id);if(!c.ln||!confirm(t('Desactivar o link deste cliente? Quem o tiver deixa de ver a conta.','Turn off this customer’s link? Anyone who has it will lose access.')))return;
  try{if(!await rpc('hg_conta_desactivar',{p_token:c.ln.t,p_chave:c.ln.k}))throw new Error('recusado');delete c.ln;save();conta(id)}catch(e){falha(e)}};
 const _c=conta;conta=function(id){_c(id);const cd=$('#v .cd'),c=C(id);if(cd)cd.insertAdjacentHTML('beforeend',`<div class="xrow"><button class="b" onclick="contaLink('${id}')">🔗 ${t('Partilhar conta por link','Share account by link')}</button>${c.ln?`<button class="b s" onclick="contaLinkOff('${id}')">⛔ ${t('Desactivar link','Turn off link')}</button>`:''}</div>`)};
+const est=f=>falta(f)<=0?['Paga','Paid','#15803d']:iso()>f.venc?['Em atraso','Overdue','#dc2626']:['Por pagar','Unpaid','#b45309'];
+const _c2=conta;conta=function(id){_c2(id);const cd=$('#v .cd');if(!cd)return;const fs=S.fat.filter(f=>f.c==id).reverse(),rows=cd.querySelectorAll('.row'),mt=r2(fs.reduce((a,f)=>a+multa(f),0));
+ rows.forEach((r,i)=>{const f=fs[i];if(!f)return;const[pt,en,cor]=est(f),l=(a,b,x)=>`<div style="display:flex;justify-content:space-between;gap:8px${x||''}"><span>${a}</span><span>${b}</span></div>`;
+  r.removeAttribute('onclick');r.style.cssText='display:block;border:1px solid #8886;border-left:4px solid '+cor+';border-radius:10px;padding:10px 12px;margin:8px 0';
+  r.innerHTML=l(`<b>${f.no}</b>`,`<b style="color:${cor}">${t(pt,en)}</b>`)+`<small>${dt(f.data)} · ${t('vence','due')} ${dt(f.venc)}</small>`+l(t('Consumo e taxas','Usage and fees'),m(f.tot))+(multa(f)?l(t('Multa por atraso','Late fee'),m(multa(f)),';color:#dc2626'):'')+(pago(f)?l(t('Pago','Paid'),m(pago(f))):'')+l(`<b>${t('Falta','Unpaid')}</b>`,`<b>${m(falta(f))}</b>`)
+  +`<div style="display:flex;gap:8px;margin-top:8px">${falta(f)>0?`<button class="b" style="flex:2;margin:0" onclick="payForm('${f.id}')">💰 ${t('Receber','Receive')} ${m(falta(f))}</button>`:''}<button class="b s" style="flex:1;margin:0" onclick="recibo('${f.id}')">🖨️ ${t('Imprimir','Print')}</button></div>`});
+ if(mt&&rows[0])rows[0].insertAdjacentHTML('beforebegin',`<p style="color:#dc2626"><b>${t('Multas incluídas','Late fees included')}: ${m(mt)}</b></p>`)};
+const _lf2=L.fat;L.fat=()=>{const d=document.createElement('div');d.innerHTML=_lf2();d.querySelectorAll('.row').forEach(r=>{const no=r.querySelector('.rno'),f=no&&S.fat.find(x=>x.no==no.textContent);if(f&&multa(f))(r.querySelector('.rh')||r.firstElementChild).insertAdjacentHTML('afterend',`<div style="color:#dc2626;font-size:.85rem"><b>${t('Multa','Late fee')}: ${m(multa(f))}</b> ${t('(incluída)','(included)')}</div>`)});
+ return(+S.cfg.multa?'':`<p class="mu">⚠️ ${t('Multas desligadas: defina "Multa por atraso (%)" em Definições.','Late fees are off: set the late fee (%) in Settings.')}</p>`)+d.innerHTML};
 const _a=apagar;apagar=function(id){const c=C(id),ln=c&&c.ln;_a(id);if(ln&&!C(id))rpc('hg_conta_desactivar',{p_token:ln.t,p_chave:ln.k}).catch(e=>console.warn(e))};
 setInterval(actualiza,15000);addEventListener('online',actualiza);setTimeout(actualiza,2000);
+})();
+</script>
+<style id="mlt-css">
+.ctc>.b,.ctc>.xrow>.b{display:block;width:100%;margin:8px 0 0!important}.ctc>.xrow{display:block;margin:0}
+.cta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.cta .b{width:100%;margin:0!important;min-height:44px}
+</style>
+<script id="mlt-js">
+/* Multas visíveis e conta do cliente organizada */
+(function(){
+const t=(pt,en)=>lang=='en'?en:pt;
+const linhas=f=>{const mu=multa(f);return t('Consumo e taxas: ','Usage and fees: ')+m(f.tot)+'\n'+(mu?t('Multa por atraso: ','Late fee: ')+m(mu)+'\n':'')+'Total: '+m(f.tot+mu)+'\n'+(pago(f)?t('Pago: ','Paid: ')+m(pago(f))+'\n':'')+t('Falta pagar: ','Amount due: ')+m(falta(f))+'\n'+t('Vencimento: ','Due date: ')+dt(f.venc)};
+const texto=f=>`${S.cfg.n||''}\n${t('Factura','Invoice')} ${f.no} – ${C(f.c).n}\n${linhas(f)}`.trim();
+wa=function(id){const f=S.fat.find(x=>x.id==id);let n=String(C(f.c).tel||'').replace(/\D/g,'');if(n.length==9)n='258'+n;open('https://wa.me/'+n+'?text='+encodeURIComponent(texto(f)),'_blank')};
+partilhar=function(id){const x=texto(S.fat.find(f=>f.id==id));if(navigator.share)navigator.share({text:x}).catch(()=>{});else navigator.clipboard.writeText(x).then(()=>alert(t('Texto copiado.','Text copied.')))};
+ver=function(id){const f=S.fat.find(x=>x.id==id);form(`<b>${f.no}</b><p>${E(C(f.c).n)}<br>${t('Data','Date')} ${dt(f.data)}<br>${t('Leitura','Reading')} ${f.ant} → ${f.act} (${f.cons} m³)</p><p style="white-space:pre-line">${E(linhas(f)).replace(/&#38;/g,'&')}</p>`)};
+/* activar a multa sem ir às Definições */
+window.activarMulta=()=>{const v=+String($('#mlv').value).replace(',','.');if(!(v>0&&v<=100))return alert(t('Indique uma percentagem entre 1 e 100.','Enter a percentage from 1 to 100.'));
+ if(!confirm(t('Aplicar '+v+'% de multa a todas as facturas vencidas por pagar?','Apply a '+v+'% late fee to all overdue unpaid invoices?')))return;S.cfg.multa=v;save();render()};
+const aviso=()=>`<div class="cd"><b>${t('As multas estão desligadas','Late fees are off')}</b><br><label>${t('Multa por atraso (%)','Late fee (%)')}<input id="mlv" inputmode="decimal" value="5"></label><button class="b" onclick="activarMulta()">${t('Aplicar multa','Apply late fee')}</button></div>`;
+const _v=V.fat;V.fat=()=>{let h=_v();if(!(+S.cfg.multa))return aviso()+h;const x=r2(S.fat.reduce((a,f)=>a+(falta(f)>0?multa(f):0),0));return`<div class="cd"><small>${t('Multas por cobrar','Outstanding late fees')} (${S.cfg.multa}%)</small><br><b>${m(x)}</b></div>`+h};
+/* conta do cliente: botões no fim de cada factura, em largura total */
+const _c=conta;conta=function(id){_c(id);const cd=$('#v .cd');if(!cd)return;cd.classList.add('ctc');
+ const fs=S.fat.filter(f=>f.c==id).reverse();
+ cd.querySelectorAll('.row').forEach((r,i)=>{const f=fs[i],bs=r.querySelectorAll('button');if(!f||!bs.length)return;const a=bs[0].parentElement;a.className='cta';a.removeAttribute('style');bs.forEach(b=>b.removeAttribute('style'))});
+ if(!(+S.cfg.multa)&&fs.some(f=>falta(f)>0&&iso()>f.venc))cd.insertAdjacentHTML('beforebegin',aviso())};
 })();
 </script>
 </body></html>
