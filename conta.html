@@ -1,0 +1,19 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Conta de água – BBS HIDRO APP</title>
+<style>:root{color-scheme:light dark}body{font:15px/1.45 system-ui,sans-serif;max-width:620px;margin:0 auto;padding:16px}h1{font-size:1.2rem;margin:0}small{opacity:.7}.tot{border:2px solid #0891b2;border-radius:14px;padding:12px;margin:14px 0;text-align:center}.tot b{display:block;font-size:1.8rem}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px 4px;border-bottom:1px solid #8884;text-align:right}td:first-child,th:first-child{text-align:left}h2{font-size:1rem;margin:18px 0 6px}</style></head>
+<body><main id="m">A abrir…</main>
+<script>
+(async()=>{const m=document.getElementById('m');
+try{const h=location.hash.slice(1);if(!h.startsWith('t='))throw 0;
+const r=await fetch('https://cupfhreckkpqtsvminzc.supabase.co/rest/v1/rpc/hg_conta_ler',{method:'POST',cache:'no-store',headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1cGZocmVja2twcXRzdm1pbnpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNDEwMDUsImV4cCI6MjEwODYxNzAwNX0.vfRH9s0FTpj2HQlIQmjkVCpXcIm1e1c3fW3qN6m0SRE',Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1cGZocmVja2twcXRzdm1pbnpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNDEwMDUsImV4cCI6MjEwODYxNzAwNX0.vfRH9s0FTpj2HQlIQmjkVCpXcIm1e1c3fW3qN6m0SRE','Content-Type':'application/json'},body:JSON.stringify({p_token:h.slice(2)})});
+if(!r.ok)throw 0;
+const d=await r.json();if(!d||!d.n)throw 0;
+const t=(p,e)=>d.l=='en'?e:p;
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const v=n=>(+n||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2}),D=s=>E(String(s||'').split('-').reverse().join('/'));
+const tab=(hd,rows)=>rows.length?'<table><tr>'+hd.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>':'<small>'+t('Sem registos.','No records.')+'</small>';
+m.innerHTML='<h1>'+E(d.e)+'</h1><small>'+E(d.et)+'</small><p><b>'+E(d.n)+'</b>'+(d.k?'<br>'+t('Contador ','Meter ')+E(d.k):'')+'</p><div class="tot">'+t('Dívida actual','Amount due')+'<b>'+v(d.t)+' '+E(d.u)+'</b><small>'+t('Situação em ','As of ')+D(d.h)+'</small></div><h2>'+t('Facturas','Invoices')+'</h2>'
++tab([t('Factura','Invoice'),t('Vence','Due'),'Total',t('Falta','Unpaid')],d.f.slice().reverse().map(f=>[E(f[0])+'<br><small>'+D(f[1])+'</small>',D(f[2]),v(f[3]),v(f[4])]))
++'<h2>'+t('Pagamentos','Payments')+'</h2>'+tab([t('Data','Date'),t('Valor','Amount')],d.p.slice().reverse().map(p=>[D(p[0]),v(p[1])]));
+}catch(e){m.textContent='Não foi possível abrir a conta. Verifique a internet ou peça um novo link ao seu fornecedor de água.'}
+addEventListener('hashchange',()=>location.reload())})();
+</script></body></html>
